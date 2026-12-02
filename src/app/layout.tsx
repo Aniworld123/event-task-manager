@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { I18nProvider } from "@/components/I18nProvider";
+import { getLocale } from "@/lib/i18n-server";
+import { translate } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  title: {
-    default: "Quản lý sự kiện",
-    template: "%s · Quản lý sự kiện",
-  },
-  description:
-    "Ứng dụng quản lý công việc cho sự kiện: lập kế hoạch, phân công, theo dõi tiến độ và phân quyền theo vai trò.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const appName = translate(locale, "app.name");
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return {
+    title: {
+      default: appName,
+      template: `%s · ${appName}`,
+    },
+    description: translate(locale, "app.description"),
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+
   return (
-    <html lang="vi">
-      <body className="font-sans">{children}</body>
+    <html lang={locale}>
+      <body className="font-sans">
+        <I18nProvider locale={locale}>{children}</I18nProvider>
+      </body>
     </html>
   );
 }

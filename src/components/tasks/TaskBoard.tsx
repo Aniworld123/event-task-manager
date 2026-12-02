@@ -4,7 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, MessageSquare } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import { PriorityBadge } from "@/components/ui/Badge";
-import { TASK_STATUS_DOT, TASK_STATUS_LABEL, TASK_STATUS_ORDER } from "@/lib/constants";
+import { useI18n } from "@/components/I18nProvider";
+import { TASK_STATUS_DOT, TASK_STATUS_ORDER } from "@/lib/constants";
 import { formatDate, isOverdue } from "@/lib/format";
 import type { TaskItem, TaskStatus } from "@/types";
 
@@ -23,6 +24,7 @@ export default function TaskBoard({
   onStatusChange,
   onSelect,
 }: TaskBoardProps) {
+  const { t, locale } = useI18n();
   const [dragOver, setDragOver] = useState<TaskStatus | null>(null);
 
   const canDrag = (task: TaskItem) => canManage || task.assigneeId === currentUserId;
@@ -30,7 +32,7 @@ export default function TaskBoard({
   return (
     <div className="grid gap-4 lg:grid-cols-4">
       {TASK_STATUS_ORDER.map((status) => {
-        const columnTasks = tasks.filter((t) => t.status === status);
+        const columnTasks = tasks.filter((task) => task.status === status);
         const isOver = dragOver === status;
 
         return (
@@ -49,13 +51,13 @@ export default function TaskBoard({
               if (taskId) onStatusChange(taskId, status);
             }}
             className={`flex min-h-[320px] flex-col rounded-xl border p-3 transition ${
-              isOver ? "border-indigo-400 bg-indigo-50/60" : "border-slate-200 bg-slate-100/70"
+              isOver ? "border-orange-400 bg-orange-50/70" : "border-slate-200 bg-slate-100/70"
             }`}
           >
             <div className="mb-3 flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <span className={`h-2.5 w-2.5 rounded-full ${TASK_STATUS_DOT[status]}`} />
-                <h3 className="text-sm font-semibold text-slate-700">{TASK_STATUS_LABEL[status]}</h3>
+                <h3 className="text-sm font-semibold text-slate-700">{t(`taskStatus.${status}`)}</h3>
               </div>
               <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-500">
                 {columnTasks.length}
@@ -65,7 +67,7 @@ export default function TaskBoard({
             <div className="flex flex-1 flex-col gap-2.5">
               {columnTasks.length === 0 && (
                 <p className="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-xs text-slate-400">
-                  Không có công việc
+                  {t("task.noTasks")}
                 </p>
               )}
 
@@ -81,7 +83,7 @@ export default function TaskBoard({
                     }}
                     onDragEnd={() => setDragOver(null)}
                     onClick={() => onSelect(task)}
-                    className={`rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-300 hover:shadow ${
+                    className={`rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-orange-300 hover:shadow ${
                       canDrag(task) ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
                     }`}
                   >
@@ -101,7 +103,7 @@ export default function TaskBoard({
                         }`}
                       >
                         {overdue && <AlertTriangle className="h-3.5 w-3.5" />}
-                        {task.dueDate ? formatDate(task.dueDate) : "Không có hạn"}
+                        {task.dueDate ? formatDate(task.dueDate, locale) : t("format.noDeadline")}
                       </span>
 
                       <div className="flex items-center gap-2">
@@ -114,7 +116,7 @@ export default function TaskBoard({
                         {task.assignee ? (
                           <Avatar name={task.assignee.name} size="sm" />
                         ) : (
-                          <span className="text-slate-400">Chưa gán</span>
+                          <span className="text-slate-400">{t("task.unassigned")}</span>
                         )}
                       </div>
                     </div>

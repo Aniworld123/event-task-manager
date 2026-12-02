@@ -10,7 +10,7 @@ export const POST = apiRoute(async (req) => {
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    throw new ApiError(409, "Email đã được sử dụng");
+    throw new ApiError(409, "error.emailTaken");
   }
 
   // Người đầu tiên đăng ký trở thành quản trị viên, những người sau là thành viên.

@@ -1,23 +1,35 @@
+import { translate, type Locale } from "@/lib/i18n";
+
 import type { TaskStatus } from "@/types";
 
 /**
  * Ngày (dueDate, startDate, endDate) được lưu ở UTC 00:00 nên luôn hiển thị
  * theo giờ UTC để không bị lệch ngày theo múi giờ của trình duyệt.
  */
-export function formatDate(iso?: string | null): string {
+export function formatDate(iso?: string | null, locale: Locale = "vi"): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
+
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(d);
+  }
+
   const day = String(d.getUTCDate()).padStart(2, "0");
   const month = String(d.getUTCMonth() + 1).padStart(2, "0");
   return `${day}/${month}/${d.getUTCFullYear()}`;
 }
 
-export function formatDateTime(iso?: string | null): string {
+export function formatDateTime(iso?: string | null, locale: Locale = "vi"): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("vi-VN", {
+  return d.toLocaleString(locale === "en" ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -34,9 +46,9 @@ export function toDateInput(iso?: string | null): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function formatCurrency(value?: number | null): string {
+export function formatCurrency(value?: number | null, locale: Locale = "vi"): string {
   if (value === null || value === undefined) return "—";
-  return new Intl.NumberFormat("vi-VN").format(value) + " ₫";
+  return new Intl.NumberFormat(locale === "en" ? "en-US" : "vi-VN").format(value) + " ₫";
 }
 
 /** Ngày hôm nay theo giờ UTC, định dạng yyyy-MM-dd. */
@@ -60,14 +72,18 @@ export function daysUntil(dueDate?: string | null): number | null {
   return Math.round((due - todayUtc()) / 86_400_000);
 }
 
-export function dueLabel(dueDate?: string | null, status?: TaskStatus): string {
+export function dueLabel(
+  dueDate?: string | null,
+  status?: TaskStatus,
+  locale: Locale = "vi"
+): string {
   const days = daysUntil(dueDate);
   if (days === null) return "";
   if (status === "DONE") return "";
-  if (days < 0) return `Quá hạn ${Math.abs(days)} ngày`;
-  if (days === 0) return "Hôm nay";
-  if (days === 1) return "Ngày mai";
-  return `Còn ${days} ngày`;
+  if (days < 0) return translate(locale, "format.overdueDays", { days: Math.abs(days) });
+  if (days === 0) return translate(locale, "format.today");
+  if (days === 1) return translate(locale, "format.tomorrow");
+  return translate(locale, "format.daysLeft", { days });
 }
 
 export function initials(name: string): string {
@@ -78,14 +94,14 @@ export function initials(name: string): string {
 }
 
 const AVATAR_COLORS = [
-  "bg-indigo-500",
-  "bg-blue-500",
-  "bg-emerald-500",
+  "bg-orange-500",
   "bg-amber-500",
   "bg-rose-500",
+  "bg-emerald-500",
+  "bg-sky-500",
+  "bg-blue-500",
   "bg-violet-500",
   "bg-cyan-500",
-  "bg-orange-500",
 ];
 
 export function avatarColor(seed: string): string {
@@ -96,13 +112,13 @@ export function avatarColor(seed: string): string {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 }
 
-export function formatRelative(iso: string): string {
+export function formatRelative(iso: string, locale: Locale = "vi"): string {
   const time = new Date(iso).getTime();
   if (Number.isNaN(time)) return "";
   const diffSec = Math.round((Date.now() - time) / 1000);
-  if (diffSec < 60) return "vừa xong";
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`;
-  if (diffSec < 86400 * 7) return `${Math.floor(diffSec / 86400)} ngày trước`;
-  return formatDate(iso);
+  if (diffSec < 60) return translate(locale, "format.justNow");
+  if (diffSec < 3600) return translate(locale, "format.minutesAgo", { count: Math.floor(diffSec / 60) });
+  if (diffSec < 86400) return translate(locale, "format.hoursAgo", { count: Math.floor(diffSec / 3600) });
+  if (diffSec < 86400 * 7) return translate(locale, "format.daysAgo", { count: Math.floor(diffSec / 86400) });
+  return formatDate(iso, locale);
 }

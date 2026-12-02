@@ -32,13 +32,13 @@ export async function getEventAccess(eventId: string, user: SessionUser): Promis
     },
   });
 
-  if (!event) throw new ApiError(404, "Không tìm thấy sự kiện");
+  if (!event) throw new ApiError(404, "error.eventNotFound");
 
   const membership = event.members.find((m) => m.userId === user.id);
   const isAdmin = user.role === "ADMIN";
 
   if (!isAdmin && !membership) {
-    throw new ApiError(403, "Bạn không có quyền truy cập sự kiện này");
+    throw new ApiError(403, "error.forbiddenEvent");
   }
 
   const role: EventRole = isAdmin ? "ADMIN" : (membership!.role as MemberRole);
@@ -50,7 +50,7 @@ export async function getEventAccess(eventId: string, user: SessionUser): Promis
 /** Chỉ quản trị viên toàn hệ thống mới được quản lý người dùng. */
 export function requireAdmin(user: SessionUser): void {
   if (user.role !== "ADMIN") {
-    throw new ApiError(403, "Chỉ quản trị viên mới có quyền này");
+    throw new ApiError(403, "error.adminOnly");
   }
 }
 

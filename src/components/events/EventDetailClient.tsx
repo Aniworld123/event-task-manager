@@ -26,10 +26,11 @@ import TaskList from "@/components/tasks/TaskList";
 import TaskModal from "@/components/tasks/TaskModal";
 import MembersPanel from "@/components/members/MembersPanel";
 import ActivityFeed from "@/components/activity/ActivityFeed";
+import { useI18n } from "@/components/I18nProvider";
 import { btnGhost, btnPrimary, btnSecondary, inputCls } from "@/components/ui/styles";
 import { apiFetch, errorMessage } from "@/lib/api";
-import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from "@/lib/constants";
-import { formatDate } from "@/lib/format";
+import { TASK_PRIORITY_VALUES, TASK_STATUS_ORDER } from "@/lib/constants";
+import { eventDateText } from "@/lib/events";
 import { computeStats, sortTasks } from "@/lib/tasks";
 import type {
   ActivityItem,
@@ -61,6 +62,7 @@ export default function EventDetailClient({
   allUsers,
 }: EventDetailClientProps) {
   const router = useRouter();
+  const { t, locale } = useI18n();
 
   const [event, setEvent] = useState<EventDetail>(initialEvent);
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
@@ -108,21 +110,21 @@ export default function EventDetailClient({
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return tasks.filter((t) => {
-      if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
-      if (priorityFilter !== "ALL" && t.priority !== priorityFilter) return false;
-      if (assigneeFilter === "ME" && t.assigneeId !== user.id) return false;
-      if (assigneeFilter === "UNASSIGNED" && t.assigneeId !== null) return false;
+    return tasks.filter((task) => {
+      if (statusFilter !== "ALL" && task.status !== statusFilter) return false;
+      if (priorityFilter !== "ALL" && task.priority !== priorityFilter) return false;
+      if (assigneeFilter === "ME" && task.assigneeId !== user.id) return false;
+      if (assigneeFilter === "UNASSIGNED" && task.assigneeId !== null) return false;
       if (
         assigneeFilter !== "ALL" &&
         assigneeFilter !== "ME" &&
         assigneeFilter !== "UNASSIGNED" &&
-        t.assigneeId !== assigneeFilter
+        task.assigneeId !== assigneeFilter
       ) {
         return false;
       }
       if (q) {
-        const haystack = `${t.title} ${t.description ?? ""}`.toLowerCase();
+        const haystack = `${task.title} ${task.description ?? ""}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -130,29 +132,31 @@ export default function EventDetailClient({
   }, [tasks, statusFilter, priorityFilter, assigneeFilter, search, user.id]);
 
   async function handleStatusChange(taskId: string, status: TaskStatus) {
-    const current = tasks.find((t) => t.id === taskId);
+    const current = tasks.find((task) => task.id === taskId);
     if (!current || current.status === status) return;
 
     const previous = tasks;
-    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status } : t)));
+    setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, status } : task)));
 
     try {
       const res = await apiFetch<{ task: TaskItem }>(`/api/tasks/${taskId}`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
-      setTasks((prev) => prev.map((t) => (t.id === taskId ? res.task : t)));
+      setTasks((prev) => prev.map((task) => (task.id === taskId ? res.task : task)));
     } catch (err) {
       setTasks(previous);
-      showToast("error", errorMessage(err));
+      showToast("error", errorMessage(err, t));
     }
     void refreshActivities();
   }
 
   function handleTaskSaved(saved: TaskItem) {
     setTasks((prev) => {
-      const exists = prev.some((t) => t.id === saved.id);
-      const next = exists ? prev.map((t) => (t.id === saved.id ? saved : t)) : [...prev, saved];
+      const exists = prev.some((task) => task.id === saved.id);
+      const next = exists
+        ? prev.map((task) => (task.id === saved.id ? saved : task))
+        : [...prev, saved];
       return sortTasks(next);
     });
     setTaskModal((m) => ({ ...m, task: saved }));
@@ -160,9 +164,9 @@ export default function EventDetailClient({
   }
 
   function handleTaskDeleted(taskId: string) {
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    setTasks((prev) => prev.filter((task) => task.id !== taskId));
     setTaskModal({ open: false, task: null });
-    showToast("success", "Đã xóa công việc");
+    showToast("success", t("eventDetail.taskDeleted"));
     void refreshActivities();
   }
 
@@ -172,8 +176,10 @@ export default function EventDetailClient({
     // Thành viên bị xóa sẽ bị bỏ gán khỏi các công việc của sự kiện.
     const memberIds = new Set(members.map((m) => m.userId));
     setTasks((prev) =>
-      prev.map((t) =>
-        t.assigneeId && !memberIds.has(t.assigneeId) ? { ...t, assigneeId: null, assignee: null } : t
+      prev.map((task) =>
+        task.assigneeId && !memberIds.has(task.assigneeId)
+          ? { ...task, assigneeId: null, assignee: null }
+          : task
       )
     );
     void refreshActivities();
@@ -181,7 +187,7 @@ export default function EventDetailClient({
 
   function handleEventSaved(saved: EventFormValue) {
     setEvent(saved as EventDetail);
-    showToast("success", "Đã lưu thông tin sự kiện");
+    showToast("success", t("eventForm.saved"));
     void refreshActivities();
   }
 
@@ -192,29 +198,28 @@ export default function EventDetailClient({
       router.push("/events");
       router.refresh();
     } catch (err) {
-      showToast("error", errorMessage(err));
+      showToast("error", errorMessage(err, t));
       setDeletingEvent(false);
     }
   }
 
-  const dateText = event.startDate
-    ? event.endDate && event.endDate !== event.startDate
-      ? `${formatDate(event.startDate)} – ${formatDate(event.endDate)}`
-      : formatDate(event.startDate)
-    : "Chưa xác định";
-
   const tabs: { id: Tab; label: string; icon: typeof LayoutGrid; count?: number }[] = [
-    { id: "overview", label: "Tổng quan", icon: LayoutGrid },
-    { id: "tasks", label: "Công việc", icon: Kanban, count: tasks.length },
-    { id: "members", label: "Thành viên", icon: Users, count: event.members.length },
-    { id: "activity", label: "Hoạt động", icon: Activity },
+    { id: "overview", label: t("eventDetail.tab.overview"), icon: LayoutGrid },
+    { id: "tasks", label: t("eventDetail.tab.tasks"), icon: Kanban, count: tasks.length },
+    {
+      id: "members",
+      label: t("eventDetail.tab.members"),
+      icon: Users,
+      count: event.members.length,
+    },
+    { id: "activity", label: t("eventDetail.tab.activity"), icon: Activity },
   ];
 
   return (
     <div>
       <Link href="/events" className={btnGhost}>
         <ArrowLeft className="h-4 w-4" />
-        Danh sách sự kiện
+        {t("nav.eventList")}
       </Link>
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
@@ -230,7 +235,7 @@ export default function EventDetailClient({
           <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-4 w-4" />
-              {dateText}
+              {eventDateText(event, locale)}
             </span>
             {event.location && (
               <span className="inline-flex items-center gap-1.5">
@@ -245,7 +250,7 @@ export default function EventDetailClient({
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setEventModalOpen(true)} className={btnSecondary}>
               <Pencil className="h-4 w-4" />
-              Chỉnh sửa
+              {t("common.edit")}
             </button>
             {confirmDeleteEvent ? (
               <div className="flex items-center gap-2">
@@ -256,14 +261,14 @@ export default function EventDetailClient({
                   className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700 disabled:opacity-60"
                 >
                   {deletingEvent && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Xác nhận xóa
+                  {t("common.confirmDelete")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteEvent(false)}
                   className={btnSecondary}
                 >
-                  Hủy
+                  {t("common.cancel")}
                 </button>
               </div>
             ) : (
@@ -273,7 +278,7 @@ export default function EventDetailClient({
                 className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
               >
                 <Trash2 className="h-4 w-4" />
-                Xóa
+                {t("common.delete")}
               </button>
             )}
           </div>
@@ -292,7 +297,7 @@ export default function EventDetailClient({
                 onClick={() => setTab(item.id)}
                 className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition ${
                   active
-                    ? "border-indigo-600 text-indigo-600"
+                    ? "border-orange-600 text-orange-600"
                     : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
@@ -301,7 +306,7 @@ export default function EventDetailClient({
                 {item.count !== undefined && (
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs ${
-                      active ? "bg-indigo-50 text-indigo-600" : "bg-slate-100 text-slate-500"
+                      active ? "bg-orange-50 text-orange-600" : "bg-slate-100 text-slate-500"
                     }`}
                   >
                     {item.count}
@@ -329,21 +334,25 @@ export default function EventDetailClient({
                 type="button"
                 onClick={() => setView("board")}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  view === "board" ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"
+                  view === "board"
+                    ? "bg-orange-50 text-orange-700"
+                    : "text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 <Kanban className="h-4 w-4" />
-                Bảng
+                {t("eventDetail.view.board")}
               </button>
               <button
                 type="button"
                 onClick={() => setView("list")}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  view === "list" ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"
+                  view === "list"
+                    ? "bg-orange-50 text-orange-700"
+                    : "text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 <List className="h-4 w-4" />
-                Danh sách
+                {t("eventDetail.view.list")}
               </button>
             </div>
 
@@ -354,7 +363,7 @@ export default function EventDetailClient({
                 className={btnPrimary}
               >
                 <Plus className="h-4 w-4" />
-                Thêm công việc
+                {t("eventDetail.addTask")}
               </button>
             )}
           </div>
@@ -366,7 +375,7 @@ export default function EventDetailClient({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm công việc..."
+                placeholder={t("eventDetail.searchTasks")}
                 className={`${inputCls} pl-9`}
               />
             </div>
@@ -374,13 +383,13 @@ export default function EventDetailClient({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "ALL" | TaskStatus)}
-              aria-label="Lọc theo trạng thái"
+              aria-label={t("task.table.status")}
               className={inputCls}
             >
-              <option value="ALL">Mọi trạng thái</option>
-              {TASK_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+              <option value="ALL">{t("eventDetail.filter.status")}</option>
+              {TASK_STATUS_ORDER.map((value) => (
+                <option key={value} value={value}>
+                  {t(`taskStatus.${value}`)}
                 </option>
               ))}
             </select>
@@ -388,13 +397,13 @@ export default function EventDetailClient({
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as "ALL" | TaskPriority)}
-              aria-label="Lọc theo độ ưu tiên"
+              aria-label={t("task.table.priority")}
               className={inputCls}
             >
-              <option value="ALL">Mọi độ ưu tiên</option>
-              {TASK_PRIORITY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+              <option value="ALL">{t("eventDetail.filter.priority")}</option>
+              {TASK_PRIORITY_VALUES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`priority.${value}`)}
                 </option>
               ))}
             </select>
@@ -402,12 +411,12 @@ export default function EventDetailClient({
             <select
               value={assigneeFilter}
               onChange={(e) => setAssigneeFilter(e.target.value)}
-              aria-label="Lọc theo người phụ trách"
+              aria-label={t("task.table.assignee")}
               className={inputCls}
             >
-              <option value="ALL">Mọi người phụ trách</option>
-              <option value="ME">Của tôi</option>
-              <option value="UNASSIGNED">Chưa gán</option>
+              <option value="ALL">{t("eventDetail.filter.assignee")}</option>
+              <option value="ME">{t("eventDetail.filter.mine")}</option>
+              <option value="UNASSIGNED">{t("eventDetail.filter.unassigned")}</option>
               {event.members.map((m) => (
                 <option key={m.userId} value={m.userId}>
                   {m.name}
@@ -450,7 +459,9 @@ export default function EventDetailClient({
 
       {tab === "activity" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-base font-semibold text-slate-900">Nhật ký hoạt động</h2>
+          <h2 className="mb-4 text-base font-semibold text-slate-900">
+            {t("eventDetail.activityTitle")}
+          </h2>
           <ActivityFeed activities={activities} />
         </div>
       )}

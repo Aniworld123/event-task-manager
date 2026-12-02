@@ -2,8 +2,11 @@
 
 Ứng dụng web giúp quản lý **công việc của một sự kiện**: lập kế hoạch, chia việc cho thành viên, theo dõi tiến độ trên bảng Kanban và phân quyền theo vai trò.
 
-- Giao diện tiếng Việt, chạy trên trình duyệt, không cần cài gì thêm cho người dùng cuối.
+- Giao diện **song ngữ Việt / Anh**, chuyển đổi bằng nút VI/EN ở thanh bên và trang đăng nhập.
+- Tông màu **cam – trắng**.
 - Một repo duy nhất gồm cả frontend, backend và cơ sở dữ liệu (SQLite mặc định).
+
+> English version: [README.en.md](./README.en.md)
 
 ## Tính năng
 
@@ -13,9 +16,16 @@
 - **Phân quyền 3 cấp**: quản trị viên toàn hệ thống, quản lý sự kiện, thành viên sự kiện.
 - **Thành viên**: thêm người dùng vào sự kiện, đổi vai trò, xóa thành viên (tự động bỏ gán công việc của họ).
 - **Trao đổi**: bình luận trong từng công việc.
-- **Nhật ký hoạt động**: ghi lại các thay đổi quan trọng trong sự kiện.
+- **Nhật ký hoạt động**: ghi lại các thay đổi quan trọng trong sự kiện; nội dung được dịch theo ngôn ngữ đang chọn.
 - **Quản lý người dùng** (dành cho quản trị viên): tạo tài khoản, đổi vai trò, xóa tài khoản.
 - **Xác thực**: đăng ký, đăng nhập bằng email/mật khẩu; phiên lưu bằng cookie `httpOnly` ký JWT.
+
+## Song ngữ
+
+- Toàn bộ chữ trên giao diện, thông báo lỗi và nhật ký hoạt động có hai ngôn ngữ: tiếng Việt (mặc định) và tiếng Anh.
+- Ngôn ngữ được lưu trong cookie `etm_lang` (`vi` hoặc `en`) nên trang render trên server đã đúng ngôn ngữ, không bị nhấp nháy khi tải.
+- Từ điển nằm trong [`src/lib/i18n.ts`](./src/lib/i18n.ts). Thêm ngôn ngữ mới: bổ sung một bản dịch có cùng bộ khóa và thêm mã ngôn ngữ vào `LOCALES`.
+- Nội dung do người dùng nhập (tên sự kiện, công việc, bình luận) không được dịch.
 
 ## Công nghệ
 
@@ -27,6 +37,7 @@
 | Cơ sở dữ liệu | SQLite qua Prisma ORM 6 |
 | Xác thực | jose (JWT), bcryptjs |
 | Kiểm tra dữ liệu | Zod |
+| Đa ngôn ngữ | Từ điển tự viết + React Context (không dùng thư viện ngoài) |
 
 ## Yêu cầu
 
@@ -104,7 +115,7 @@ Quy tắc bảo vệ: mỗi sự kiện luôn còn ít nhất một quản lý; 
 │   │   ├── login/, register/  # Xác thực
 │   │   └── layout.tsx, page.tsx, globals.css
 │   ├── components/            # Component giao diện (client)
-│   ├── lib/                   # Logic dùng chung: auth, phân quyền, validation, serializer
+│   ├── lib/                   # Logic dùng chung: i18n, auth, phân quyền, validation, serializer
 │   └── types.ts               # Kiểu dữ liệu dùng chung
 ├── .env.example
 ├── next.config.ts
@@ -130,7 +141,7 @@ Quy tắc bảo vệ: mỗi sự kiện luôn còn ít nhất một quản lý; 
 | GET, POST | `/api/users` | Danh sách, tạo người dùng (ADMIN) |
 | PATCH, DELETE | `/api/users/:id` | Sửa, xóa người dùng (ADMIN) |
 
-Mọi response lỗi đều có dạng `{ "error": "thông báo tiếng Việt" }`.
+Mọi response lỗi đều có dạng `{ "error": "thông báo theo ngôn ngữ đang chọn", "code": "mã lỗi" }`.
 
 ## Scripts
 

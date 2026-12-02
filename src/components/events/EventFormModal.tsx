@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import { useI18n } from "@/components/I18nProvider";
 import { btnPrimary, btnSecondary, inputCls, labelCls } from "@/components/ui/styles";
 import { apiFetch, errorMessage } from "@/lib/api";
-import { EVENT_COLORS, EVENT_STATUS_OPTIONS } from "@/lib/constants";
+import { EVENT_COLORS, EVENT_STATUS_VALUES } from "@/lib/constants";
 import { toDateInput } from "@/lib/format";
 import type { EventDetail, EventStatus, EventSummary } from "@/types";
 
@@ -19,6 +20,7 @@ interface EventFormModalProps {
 }
 
 export default function EventFormModal({ open, onClose, initial, onSaved }: EventFormModalProps) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
@@ -51,7 +53,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
     if (budget.trim() !== "") {
       budgetValue = Number(budget);
       if (!Number.isFinite(budgetValue) || budgetValue < 0) {
-        setError("Ngân sách không hợp lệ");
+        setError(t("eventForm.invalidBudget"));
         return;
       }
       budgetValue = Math.round(budgetValue);
@@ -78,7 +80,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
       onSaved(res.event);
       onClose();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     } finally {
       setSaving(false);
     }
@@ -88,13 +90,13 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? "Chỉnh sửa sự kiện" : "Tạo sự kiện mới"}
+      title={initial ? t("eventForm.editTitle") : t("eventForm.createTitle")}
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="event-name" className={labelCls}>
-            Tên sự kiện <span className="text-rose-500">*</span>
+            {t("eventForm.name")} <span className="text-rose-500">*</span>
           </label>
           <input
             id="event-name"
@@ -104,14 +106,14 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
             maxLength={150}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ví dụ: Hội thảo AI & Dữ liệu 2026"
+            placeholder={t("eventForm.namePlaceholder")}
             className={inputCls}
           />
         </div>
 
         <div>
           <label htmlFor="event-description" className={labelCls}>
-            Mô tả
+            {t("eventForm.description")}
           </label>
           <textarea
             id="event-description"
@@ -119,7 +121,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
             maxLength={2000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Mục tiêu, quy mô, đối tượng tham dự..."
+            placeholder={t("eventForm.descriptionPlaceholder")}
             className={inputCls}
           />
         </div>
@@ -127,7 +129,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="event-location" className={labelCls}>
-              Địa điểm
+              {t("eventForm.location")}
             </label>
             <input
               id="event-location"
@@ -135,14 +137,14 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
               maxLength={200}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="Trung tâm hội nghị..."
+              placeholder={t("eventForm.locationPlaceholder")}
               className={inputCls}
             />
           </div>
 
           <div>
             <label htmlFor="event-status" className={labelCls}>
-              Trạng thái
+              {t("eventForm.status")}
             </label>
             <select
               id="event-status"
@@ -150,9 +152,9 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
               onChange={(e) => setStatus(e.target.value as EventStatus)}
               className={inputCls}
             >
-              {EVENT_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+              {EVENT_STATUS_VALUES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`eventStatus.${value}`)}
                 </option>
               ))}
             </select>
@@ -160,7 +162,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
 
           <div>
             <label htmlFor="event-start" className={labelCls}>
-              Ngày bắt đầu
+              {t("eventForm.startDate")}
             </label>
             <input
               id="event-start"
@@ -173,7 +175,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
 
           <div>
             <label htmlFor="event-end" className={labelCls}>
-              Ngày kết thúc
+              {t("eventForm.endDate")}
             </label>
             <input
               id="event-end"
@@ -186,7 +188,7 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
 
           <div>
             <label htmlFor="event-budget" className={labelCls}>
-              Ngân sách (VNĐ)
+              {t("eventForm.budget")}
             </label>
             <input
               id="event-budget"
@@ -201,14 +203,14 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
           </div>
 
           <div>
-            <span className={labelCls}>Màu nhận diện</span>
+            <span className={labelCls}>{t("eventForm.color")}</span>
             <div className="flex items-center gap-2 pt-1">
               {EVENT_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setColor(c)}
-                  aria-label={`Chọn màu ${c}`}
+                  aria-label={t("eventForm.colorAria", { color: c })}
                   className={`h-7 w-7 rounded-full transition ${
                     color === c ? "ring-2 ring-slate-900 ring-offset-2" : "hover:scale-110"
                   }`}
@@ -227,11 +229,11 @@ export default function EventFormModal({ open, onClose, initial, onSaved }: Even
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className={btnSecondary}>
-            Hủy
+            {t("common.cancel")}
           </button>
           <button type="submit" disabled={saving} className={btnPrimary}>
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {initial ? "Lưu thay đổi" : "Tạo sự kiện"}
+            {initial ? t("eventForm.save") : t("eventForm.create")}
           </button>
         </div>
       </form>

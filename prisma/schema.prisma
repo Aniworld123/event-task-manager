@@ -64,7 +64,7 @@ model Event {
   endDate     DateTime?
   status      EventStatus @default(PLANNING)
   budget      Int?
-  color       String      @default("#4f46e5")
+  color       String      @default("#ea580c")
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -132,7 +132,8 @@ model Activity {
   taskId    String?
   userId    String
   action    String
-  detail    String?
+  /// JSON chứa dữ liệu có cấu trúc của hoạt động (xem `ActivityMeta` trong src/types.ts).
+  meta      String?
   createdAt DateTime @default(now())
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)

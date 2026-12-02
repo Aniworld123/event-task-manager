@@ -4,17 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarCheck2, Loader2 } from "lucide-react";
+import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
+import { useI18n } from "@/components/I18nProvider";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { btnPrimary, inputCls, labelCls } from "@/components/ui/styles";
 
 const DEMO_ACCOUNTS = [
-  { label: "Quản trị viên", email: "admin@eventtask.vn" },
-  { label: "Quản lý", email: "manager@eventtask.vn" },
-  { label: "Thành viên", email: "member@eventtask.vn" },
+  { labelKey: "role.ADMIN", email: "admin@eventtask.vn" },
+  { labelKey: "role.MANAGER", email: "manager@eventtask.vn" },
+  { labelKey: "role.MEMBER", email: "member@eventtask.vn" },
 ];
 
 export default function LoginForm() {
   const router = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -31,7 +34,7 @@ export default function LoginForm() {
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
       setLoading(false);
     }
   }
@@ -42,21 +45,23 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-sky-50 px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-orange-50 via-white to-amber-50 px-4 py-12">
+      <LanguageSwitcher className="absolute right-4 top-4" />
+
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-orange-600 text-white shadow-sm">
             <CalendarCheck2 className="h-6 w-6" />
           </span>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">Quản lý sự kiện</h1>
-          <p className="mt-1 text-sm text-slate-500">Đăng nhập để quản lý công việc của bạn</p>
+          <h1 className="mt-4 text-2xl font-bold text-slate-900">{t("app.name")}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t("auth.loginSubtitle")}</p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className={labelCls}>
-                Email
+                {t("auth.email")}
               </label>
               <input
                 id="email"
@@ -65,14 +70,14 @@ export default function LoginForm() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ban@congty.vn"
+                placeholder={t("auth.emailPlaceholder")}
                 className={inputCls}
               />
             </div>
 
             <div>
               <label htmlFor="password" className={labelCls}>
-                Mật khẩu
+                {t("auth.password")}
               </label>
               <input
                 id="password"
@@ -94,13 +99,13 @@ export default function LoginForm() {
 
             <button type="submit" disabled={loading} className={`${btnPrimary} w-full`}>
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Đăng nhập
+              {t("auth.login")}
             </button>
           </form>
 
           <div className="mt-6 border-t border-slate-100 pt-4">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-400">
-              Tài khoản mẫu · mật khẩu 123456
+              {t("auth.demoTitle")}
             </p>
             <div className="grid grid-cols-3 gap-2">
               {DEMO_ACCOUNTS.map((acc) => (
@@ -113,9 +118,9 @@ export default function LoginForm() {
                     setPassword("123456");
                     void login(acc.email, "123456");
                   }}
-                  className="rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
+                  className="rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 disabled:opacity-50"
                 >
-                  {acc.label}
+                  {t(acc.labelKey)}
                 </button>
               ))}
             </div>
@@ -123,9 +128,9 @@ export default function LoginForm() {
         </div>
 
         <p className="mt-6 text-center text-sm text-slate-500">
-          Chưa có tài khoản?{" "}
-          <Link href="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
-            Đăng ký ngay
+          {t("auth.noAccount")}{" "}
+          <Link href="/register" className="font-medium text-orange-600 hover:text-orange-700">
+            {t("auth.registerNow")}
           </Link>
         </p>
       </div>

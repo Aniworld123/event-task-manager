@@ -6,7 +6,6 @@ import { getEventAccess } from "@/lib/permissions";
 import { memberUpdateSchema } from "@/lib/validation";
 import { userBriefSelect } from "@/lib/serializers";
 import { logActivity } from "@/lib/activity";
-import { MEMBER_ROLE_LABEL } from "@/lib/constants";
 import type { MemberRole } from "@/types";
 
 export const PATCH = apiRoute<{ id: string; userId: string }>(async (req, { params }) => {
@@ -15,7 +14,7 @@ export const PATCH = apiRoute<{ id: string; userId: string }>(async (req, { para
   const access = await getEventAccess(id, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được phân quyền thành viên");
+    throw new ApiError(403, "error.onlyManagerManageMembers");
   }
 
   const body = memberUpdateSchema.parse(await readJson(req));
@@ -24,14 +23,14 @@ export const PATCH = apiRoute<{ id: string; userId: string }>(async (req, { para
     where: { eventId_userId: { eventId: id, userId } },
     include: { user: { select: userBriefSelect } },
   });
-  if (!member) throw new ApiError(404, "Người dùng không phải thành viên của sự kiện");
+  if (!member) throw new ApiError(404, "error.notMember");
 
   if (member.role === "MANAGER" && body.role === "MEMBER") {
     const managerCount = await prisma.eventMember.count({
       where: { eventId: id, role: "MANAGER" },
     });
     if (managerCount <= 1) {
-      throw new ApiError(400, "Sự kiện phải có ít nhất một quản lý");
+      throw new ApiError(400, "error.needOneManager");
     }
   }
 
@@ -45,7 +44,7 @@ export const PATCH = apiRoute<{ id: string; userId: string }>(async (req, { para
     eventId: id,
     userId: user.id,
     action: "MEMBER_ROLE_CHANGED",
-    detail: `đã đổi vai trò của ${member.user.name} thành ${MEMBER_ROLE_LABEL[body.role]}`,
+    meta: { userName: member.user.name, role: body.role },
   });
 
   return NextResponse.json({
@@ -66,21 +65,21 @@ export const DELETE = apiRoute<{ id: string; userId: string }>(async (_req, { pa
   const access = await getEventAccess(id, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được xóa thành viên");
+    throw new ApiError(403, "error.onlyManagerRemoveMember");
   }
 
   const member = await prisma.eventMember.findUnique({
     where: { eventId_userId: { eventId: id, userId } },
     include: { user: { select: { name: true } } },
   });
-  if (!member) throw new ApiError(404, "Người dùng không phải thành viên của sự kiện");
+  if (!member) throw new ApiError(404, "error.notMember");
 
   if (member.role === "MANAGER") {
     const managerCount = await prisma.eventMember.count({
       where: { eventId: id, role: "MANAGER" },
     });
     if (managerCount <= 1) {
-      throw new ApiError(400, "Không thể xóa quản lý duy nhất của sự kiện");
+      throw new ApiError(400, "error.cannotRemoveLastManager");
     }
   }
 
@@ -97,7 +96,7 @@ export const DELETE = apiRoute<{ id: string; userId: string }>(async (_req, { pa
     eventId: id,
     userId: user.id,
     action: "MEMBER_REMOVED",
-    detail: `đã xóa ${member.user.name} khỏi sự kiện`,
+    meta: { userName: member.user.name },
   });
 
   return NextResponse.json({ ok: true });

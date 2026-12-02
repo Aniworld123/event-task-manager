@@ -6,7 +6,6 @@ import { getEventAccess } from "@/lib/permissions";
 import { eventUpdateSchema } from "@/lib/validation";
 import { eventDetailInclude, serializeEventDetail } from "@/lib/serializers";
 import { logActivity } from "@/lib/activity";
-import { EVENT_STATUS_LABEL } from "@/lib/constants";
 import type { EventStatus } from "@/types";
 
 export const GET = apiRoute<{ id: string }>(async (_req, { params }) => {
@@ -28,19 +27,19 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
   const access = await getEventAccess(id, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được chỉnh sửa thông tin sự kiện");
+    throw new ApiError(403, "error.onlyManagerEditEvent");
   }
 
   const body = eventUpdateSchema.parse(await readJson(req));
   const current = await prisma.event.findUniqueOrThrow({ where: { id } });
 
-  const startDate = parseDateOnly(body.startDate, "Ngày bắt đầu");
-  const endDate = parseDateOnly(body.endDate, "Ngày kết thúc");
+  const startDate = parseDateOnly(body.startDate, "error.invalidStartDate");
+  const endDate = parseDateOnly(body.endDate, "error.invalidEndDate");
   const nextStart = startDate === undefined ? current.startDate : startDate;
   const nextEnd = endDate === undefined ? current.endDate : endDate;
 
   if (nextStart && nextEnd && nextEnd < nextStart) {
-    throw new ApiError(400, "Ngày kết thúc phải sau ngày bắt đầu");
+    throw new ApiError(400, "error.endBeforeStart");
   }
 
   const updated = await prisma.event.update({
@@ -63,14 +62,18 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
       eventId: id,
       userId: user.id,
       action: "EVENT_STATUS_CHANGED",
-      detail: `đã đổi trạng thái sự kiện sang “${EVENT_STATUS_LABEL[body.status as EventStatus]}”`,
+      meta: { status: body.status as EventStatus },
     });
-  } else if (body.name !== undefined || body.location !== undefined || startDate !== undefined || endDate !== undefined) {
+  } else if (
+    body.name !== undefined ||
+    body.location !== undefined ||
+    startDate !== undefined ||
+    endDate !== undefined
+  ) {
     await logActivity({
       eventId: id,
       userId: user.id,
       action: "EVENT_UPDATED",
-      detail: "đã cập nhật thông tin sự kiện",
     });
   }
 
@@ -83,7 +86,7 @@ export const DELETE = apiRoute<{ id: string }>(async (_req, { params }) => {
   const access = await getEventAccess(id, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được xóa sự kiện");
+    throw new ApiError(403, "error.onlyManagerDeleteEvent");
   }
 
   await prisma.event.delete({ where: { id } });

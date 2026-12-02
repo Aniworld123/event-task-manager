@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import type {
   ActivityItem,
+  ActivityMeta,
   CommentItem,
   EventDetail,
   EventRole,
@@ -161,10 +162,28 @@ export function serializeComment(comment: {
 export function serializeActivity(
   activity: ActivityWithUser & { event?: { id: string; name: string } | null }
 ): ActivityItem {
+  let meta: ActivityMeta | null = null;
+  let legacyText: string | null = null;
+
+  if (activity.meta) {
+    try {
+      const parsed: unknown = JSON.parse(activity.meta);
+      if (parsed && typeof parsed === "object") {
+        meta = parsed as ActivityMeta;
+      } else {
+        legacyText = activity.meta;
+      }
+    } catch {
+      // Dữ liệu cũ lưu dạng văn bản thuần.
+      legacyText = activity.meta;
+    }
+  }
+
   return {
     id: activity.id,
     action: activity.action,
-    detail: activity.detail,
+    meta,
+    legacyText,
     createdAt: activity.createdAt.toISOString(),
     taskId: activity.taskId,
     user: { id: activity.user.id, name: activity.user.name },

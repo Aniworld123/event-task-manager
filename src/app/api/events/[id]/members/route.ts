@@ -6,7 +6,6 @@ import { getEventAccess } from "@/lib/permissions";
 import { memberAddSchema } from "@/lib/validation";
 import { userBriefSelect } from "@/lib/serializers";
 import { logActivity } from "@/lib/activity";
-import { MEMBER_ROLE_LABEL } from "@/lib/constants";
 import type { MemberRole } from "@/types";
 
 export const GET = apiRoute<{ id: string }>(async (_req, { params }) => {
@@ -38,7 +37,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
   const access = await getEventAccess(id, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được thêm thành viên");
+    throw new ApiError(403, "error.onlyManagerAddMember");
   }
 
   const body = memberAddSchema.parse(await readJson(req));
@@ -47,13 +46,13 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
     where: { id: body.userId },
     select: { id: true, name: true },
   });
-  if (!target) throw new ApiError(404, "Không tìm thấy người dùng");
+  if (!target) throw new ApiError(404, "error.userNotFound");
 
   const existing = await prisma.eventMember.findUnique({
     where: { eventId_userId: { eventId: id, userId: body.userId } },
   });
   if (existing) {
-    throw new ApiError(409, "Người dùng đã là thành viên của sự kiện");
+    throw new ApiError(409, "error.alreadyMember");
   }
 
   const member = await prisma.eventMember.create({
@@ -65,7 +64,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
     eventId: id,
     userId: user.id,
     action: "MEMBER_ADDED",
-    detail: `đã thêm ${target.name} vào sự kiện với vai trò ${MEMBER_ROLE_LABEL[body.role]}`,
+    meta: { userName: target.name, role: body.role },
   });
 
   return NextResponse.json(

@@ -100,7 +100,7 @@ async function main() {
       end: 21,
       status: "ACTIVE",
       budget: 450_000_000,
-      color: "#4f46e5",
+      color: "#ea580c",
       members: [
         [admin, "MANAGER"],
         [manager, "MANAGER"],
@@ -317,7 +317,7 @@ async function main() {
     },
   ];
 
-  const taskByTitle = new Map<string, string>();
+  const taskByTitle = new Map<string, { id: string; eventId: string }>();
 
   for (const seed of events) {
     const event = await prisma.event.create({
@@ -342,7 +342,7 @@ async function main() {
         eventId: event.id,
         userId: admin.id,
         action: "EVENT_CREATED",
-        detail: `đã tạo sự kiện “${event.name}”`,
+        meta: JSON.stringify({ eventName: event.name }),
       },
     });
 
@@ -360,7 +360,7 @@ async function main() {
         },
       });
 
-      taskByTitle.set(task.title, task.id);
+      taskByTitle.set(task.title, { id: task.id, eventId: event.id });
 
       await prisma.activity.create({
         data: {
@@ -368,7 +368,7 @@ async function main() {
           taskId: task.id,
           userId: t.assignee?.id ?? admin.id,
           action: "TASK_CREATED",
-          detail: `đã tạo công việc “${task.title}”`,
+          meta: JSON.stringify({ taskTitle: task.title }),
         },
       });
     }
@@ -393,10 +393,21 @@ async function main() {
   ];
 
   for (const c of comments) {
-    const taskId = taskByTitle.get(c.taskTitle);
-    if (!taskId) continue;
+    const task = taskByTitle.get(c.taskTitle);
+    if (!task) continue;
+
     await prisma.comment.create({
-      data: { taskId, userId: c.user.id, content: c.content },
+      data: { taskId: task.id, userId: c.user.id, content: c.content },
+    });
+
+    await prisma.activity.create({
+      data: {
+        eventId: task.eventId,
+        taskId: task.id,
+        userId: c.user.id,
+        action: "COMMENT_ADDED",
+        meta: JSON.stringify({ taskTitle: c.taskTitle }),
+      },
     });
   }
 

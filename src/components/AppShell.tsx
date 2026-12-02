@@ -13,8 +13,9 @@ import {
   X,
 } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
+import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
+import { useI18n } from "@/components/I18nProvider";
 import { apiFetch } from "@/lib/api";
-import { GLOBAL_ROLE_LABEL } from "@/lib/constants";
 import type { SessionUser } from "@/types";
 
 interface AppShellProps {
@@ -25,13 +26,14 @@ interface AppShellProps {
 export default function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useI18n();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const navItems = [
-    { href: "/dashboard", label: "Bảng điều khiển", icon: LayoutDashboard },
-    { href: "/events", label: "Sự kiện", icon: CalendarRange },
-    ...(user.role === "ADMIN" ? [{ href: "/admin/users", label: "Người dùng", icon: Users }] : []),
+    { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
+    { href: "/events", label: t("nav.events"), icon: CalendarRange },
+    ...(user.role === "ADMIN" ? [{ href: "/admin/users", label: t("nav.users"), icon: Users }] : []),
   ];
 
   async function handleLogout() {
@@ -45,16 +47,23 @@ export default function AppShell({ user, children }: AppShellProps) {
     router.refresh();
   }
 
+  const brand = (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-white">
+        <CalendarCheck2 className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className="truncate text-sm font-semibold text-slate-900">{t("app.name")}</p>
+        <p className="truncate text-xs text-slate-500">{t("app.tagline")}</p>
+      </div>
+    </div>
+  );
+
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
-          <CalendarCheck2 className="h-5 w-5" />
-        </span>
-        <div className="leading-tight">
-          <p className="text-sm font-semibold text-slate-900">Quản lý sự kiện</p>
-          <p className="text-xs text-slate-500">Công việc &amp; phân quyền</p>
-        </div>
+      <div className="flex h-16 items-center justify-between gap-2 border-b border-slate-200 px-4">
+        {brand}
+        <LanguageSwitcher />
       </div>
 
       <nav className="flex-1 space-y-1 px-3 py-4">
@@ -68,7 +77,7 @@ export default function AppShell({ user, children }: AppShellProps) {
               onClick={() => setSidebarOpen(false)}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
                 active
-                  ? "bg-indigo-50 text-indigo-700"
+                  ? "bg-orange-50 text-orange-700"
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
@@ -88,17 +97,17 @@ export default function AppShell({ user, children }: AppShellProps) {
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-            {GLOBAL_ROLE_LABEL[user.role]}
+          <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700">
+            {t(`role.${user.role}`)}
           </span>
           <button
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-rose-600 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" />
-            Đăng xuất
+            {t("auth.logout")}
           </button>
         </div>
       </div>
@@ -108,21 +117,19 @@ export default function AppShell({ user, children }: AppShellProps) {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Thanh trên cùng trên màn hình nhỏ */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 lg:hidden">
+        {brand}
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-            <CalendarCheck2 className="h-4 w-4" />
-          </span>
-          <span className="text-sm font-semibold text-slate-900">Quản lý sự kiện</span>
+          <LanguageSwitcher />
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={t("nav.openMenu")}
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+          >
+            {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setSidebarOpen((v) => !v)}
-          aria-label="Mở menu"
-          className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-        >
-          {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
       </header>
 
       {/* Lớp nền mờ khi mở menu trên mobile */}

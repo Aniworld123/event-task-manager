@@ -1,28 +1,26 @@
+"use client";
+
 import Link from "next/link";
 import { AlertTriangle, Calendar, CheckCircle2, MapPin } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import { EventStatusBadge } from "@/components/ui/Badge";
 import ProgressBar from "@/components/ui/ProgressBar";
-import { EVENT_ROLE_LABEL } from "@/lib/constants";
-import { formatDate } from "@/lib/format";
+import { useI18n } from "@/components/I18nProvider";
+import { eventDateText } from "@/lib/events";
 import type { EventSummary } from "@/types";
 
 export default function EventCard({ event }: { event: EventSummary }) {
-  const dateText = event.startDate
-    ? event.endDate && event.endDate !== event.startDate
-      ? `${formatDate(event.startDate)} – ${formatDate(event.endDate)}`
-      : formatDate(event.startDate)
-    : "Chưa có ngày";
+  const { t, locale } = useI18n();
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-orange-300 hover:shadow-md"
     >
       <div className="h-1.5 w-full" style={{ backgroundColor: event.color }} />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-2 font-semibold text-slate-900 group-hover:text-indigo-600">
+          <h3 className="line-clamp-2 font-semibold text-slate-900 group-hover:text-orange-600">
             {event.name}
           </h3>
           <EventStatusBadge status={event.status} />
@@ -35,7 +33,7 @@ export default function EventCard({ event }: { event: EventSummary }) {
         <div className="mt-3 space-y-1.5 text-sm text-slate-500">
           <p className="flex items-center gap-2">
             <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
-            {dateText}
+            {eventDateText(event, locale)}
           </p>
           {event.location && (
             <p className="flex items-center gap-2">
@@ -47,7 +45,7 @@ export default function EventCard({ event }: { event: EventSummary }) {
 
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500">
-            <span>Tiến độ</span>
+            <span>{t("events.progress")}</span>
             <span className="font-medium text-slate-700">{event.progress}%</span>
           </div>
           <ProgressBar value={event.progress} color={event.color} />
@@ -73,11 +71,11 @@ export default function EventCard({ event }: { event: EventSummary }) {
             {event.overdueCount > 0 && (
               <span className="inline-flex items-center gap-1 font-medium text-rose-600">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                {event.overdueCount} quá hạn
+                {t("events.overdueCount", { count: event.overdueCount })}
               </span>
             )}
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
-              {EVENT_ROLE_LABEL[event.role]}
+            <span className="rounded-full bg-orange-50 px-2 py-0.5 font-medium text-orange-700">
+              {t(`role.${event.role}`)}
             </span>
           </div>
         </div>

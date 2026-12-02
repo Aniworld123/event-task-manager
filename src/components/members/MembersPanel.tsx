@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { Loader2, Trash2, UserPlus } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import { MemberRoleBadge } from "@/components/ui/Badge";
+import { useI18n } from "@/components/I18nProvider";
 import { btnPrimary, inputCls } from "@/components/ui/styles";
 import { apiFetch, errorMessage } from "@/lib/api";
-import { MEMBER_ROLE_LABEL } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import type { MemberItem, MemberRole, SimpleUser } from "@/types";
 
@@ -20,6 +20,8 @@ interface MembersPanelProps {
   onError: (message: string) => void;
 }
 
+const MEMBER_ROLES: MemberRole[] = ["MANAGER", "MEMBER"];
+
 export default function MembersPanel({
   eventId,
   members,
@@ -29,6 +31,7 @@ export default function MembersPanel({
   onChanged,
   onError,
 }: MembersPanelProps) {
+  const { t, locale } = useI18n();
   const [selectedUserId, setSelectedUserId] = useState("");
   const [newRole, setNewRole] = useState<MemberRole>("MEMBER");
   const [adding, setAdding] = useState(false);
@@ -39,6 +42,10 @@ export default function MembersPanel({
     const memberIds = new Set(members.map((m) => m.userId));
     return allUsers.filter((u) => !memberIds.has(u.id));
   }, [allUsers, members]);
+
+  function reportError(err: unknown) {
+    onError(errorMessage(err, t));
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +61,7 @@ export default function MembersPanel({
       setSelectedUserId("");
       setNewRole("MEMBER");
     } catch (err) {
-      onError(errorMessage(err));
+      reportError(err);
     } finally {
       setAdding(false);
     }
@@ -72,7 +79,7 @@ export default function MembersPanel({
       );
       onChanged(members.map((m) => (m.userId === userId ? res.member : m)));
     } catch (err) {
-      onError(errorMessage(err));
+      reportError(err);
     } finally {
       setBusyUserId(null);
     }
@@ -85,7 +92,7 @@ export default function MembersPanel({
       onChanged(members.filter((m) => m.userId !== userId));
       setConfirmRemoveId(null);
     } catch (err) {
-      onError(errorMessage(err));
+      reportError(err);
     } finally {
       setBusyUserId(null);
     }
@@ -96,11 +103,13 @@ export default function MembersPanel({
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">
-            Thành viên sự kiện ({members.length})
+            {t("members.title", { count: members.length })}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            <strong>Quản lý</strong> có toàn quyền trong sự kiện. <strong>Thành viên</strong> chỉ xem,
-            cập nhật trạng thái công việc được gán cho mình và bình luận.
+            <strong className="font-medium text-slate-700">{t("role.MANAGER")}</strong>{" "}
+            {t("members.descriptionManager")}{" "}
+            <strong className="font-medium text-slate-700">{t("role.MEMBER")}</strong>{" "}
+            {t("members.descriptionMember")}
           </p>
         </div>
 
@@ -118,7 +127,9 @@ export default function MembersPanel({
                     <p className="truncate text-sm font-medium text-slate-900">
                       {member.name}
                       {member.userId === currentUserId && (
-                        <span className="ml-2 text-xs font-normal text-slate-400">(bạn)</span>
+                        <span className="ml-2 text-xs font-normal text-slate-400">
+                          ({t("common.you")})
+                        </span>
                       )}
                     </p>
                     <p className="truncate text-xs text-slate-500">{member.email}</p>
@@ -127,7 +138,7 @@ export default function MembersPanel({
 
                 <div className="flex items-center gap-3">
                   <span className="hidden text-xs text-slate-400 sm:inline">
-                    Tham gia {formatDate(member.joinedAt)}
+                    {t("members.joined", { date: formatDate(member.joinedAt, locale) })}
                   </span>
 
                   {canManage ? (
@@ -135,11 +146,14 @@ export default function MembersPanel({
                       value={member.role}
                       disabled={busy}
                       onChange={(e) => handleRoleChange(member.userId, e.target.value as MemberRole)}
-                      aria-label={`Vai trò của ${member.name}`}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50"
+                      aria-label={t("members.roleAria", { name: member.name })}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 disabled:opacity-50"
                     >
-                      <option value="MANAGER">{MEMBER_ROLE_LABEL.MANAGER}</option>
-                      <option value="MEMBER">{MEMBER_ROLE_LABEL.MEMBER}</option>
+                      {MEMBER_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {t(`role.${role}`)}
+                        </option>
+                      ))}
                     </select>
                   ) : (
                     <MemberRoleBadge role={member.role} />
@@ -154,14 +168,14 @@ export default function MembersPanel({
                           onClick={() => handleRemove(member.userId)}
                           className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                         >
-                          Xác nhận
+                          {t("common.confirm")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(null)}
                           className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                         >
-                          Hủy
+                          {t("common.cancel")}
                         </button>
                       </div>
                     ) : (
@@ -169,7 +183,7 @@ export default function MembersPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmRemoveId(member.userId)}
-                        aria-label={`Xóa ${member.name} khỏi sự kiện`}
+                        aria-label={t("members.removeAria", { name: member.name })}
                         className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                       >
                         {busy ? (
@@ -191,16 +205,14 @@ export default function MembersPanel({
           onSubmit={handleAdd}
           className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
         >
-          <h3 className="text-sm font-semibold text-slate-900">Thêm thành viên</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{t("members.addTitle")}</h3>
           {availableUsers.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">
-              Tất cả người dùng trong hệ thống đều đã là thành viên của sự kiện này.
-            </p>
+            <p className="mt-2 text-sm text-slate-500">{t("members.allAdded")}</p>
           ) : (
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <div className="min-w-[220px] flex-1">
                 <label htmlFor="member-user" className="mb-1 block text-xs text-slate-500">
-                  Người dùng
+                  {t("members.userLabel")}
                 </label>
                 <select
                   id="member-user"
@@ -208,7 +220,7 @@ export default function MembersPanel({
                   onChange={(e) => setSelectedUserId(e.target.value)}
                   className={inputCls}
                 >
-                  <option value="">— Chọn người dùng —</option>
+                  <option value="">{t("members.selectUser")}</option>
                   {availableUsers.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name} ({u.email})
@@ -219,7 +231,7 @@ export default function MembersPanel({
 
               <div className="w-40">
                 <label htmlFor="member-role" className="mb-1 block text-xs text-slate-500">
-                  Vai trò
+                  {t("members.roleLabel")}
                 </label>
                 <select
                   id="member-role"
@@ -227,8 +239,11 @@ export default function MembersPanel({
                   onChange={(e) => setNewRole(e.target.value as MemberRole)}
                   className={inputCls}
                 >
-                  <option value="MEMBER">{MEMBER_ROLE_LABEL.MEMBER}</option>
-                  <option value="MANAGER">{MEMBER_ROLE_LABEL.MANAGER}</option>
+                  {MEMBER_ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {t(`role.${role}`)}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -238,7 +253,7 @@ export default function MembersPanel({
                 ) : (
                   <UserPlus className="h-4 w-4" />
                 )}
-                Thêm
+                {t("members.add")}
               </button>
             </div>
           )}

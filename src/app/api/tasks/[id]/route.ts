@@ -7,13 +7,11 @@ import { getEventAccess } from "@/lib/permissions";
 import { taskMemberUpdateSchema, taskUpdateSchema } from "@/lib/validation";
 import { serializeComment, serializeTask, taskInclude, userBriefSelect } from "@/lib/serializers";
 import { logActivity } from "@/lib/activity";
-import { TASK_PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/lib/constants";
-import { formatDate } from "@/lib/format";
-import type { TaskPriority, TaskStatus } from "@/types";
+import type { ActivityChange } from "@/types";
 
 async function getTaskOrThrow(id: string) {
   const task = await prisma.task.findUnique({ where: { id } });
-  if (!task) throw new ApiError(404, "Không tìm thấy công việc");
+  if (!task) throw new ApiError(404, "error.taskNotFound");
   return task;
 }
 
@@ -31,7 +29,7 @@ export const GET = apiRoute<{ id: string }>(async (_req, { params }) => {
       },
     },
   });
-  if (!task) throw new ApiError(404, "Không tìm thấy công việc");
+  if (!task) throw new ApiError(404, "error.taskNotFound");
 
   await getEventAccess(task.eventId, user);
 
@@ -52,7 +50,7 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
   if (!access.canManage) {
     // Thành viên chỉ được đổi trạng thái của công việc được gán cho chính mình.
     if (task.assigneeId !== user.id) {
-      throw new ApiError(403, "Bạn chỉ được cập nhật công việc được gán cho mình");
+      throw new ApiError(403, "error.onlyOwnTasks");
     }
     const body = taskMemberUpdateSchema.parse(await readJson(req));
     data.status = body.status;
@@ -64,7 +62,7 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
         where: { eventId_userId: { eventId: task.eventId, userId: body.assigneeId } },
       });
       if (!member) {
-        throw new ApiError(400, "Người được gán phải là thành viên của sự kiện");
+        throw new ApiError(400, "error.assigneeNotMember");
       }
     }
 
@@ -72,7 +70,7 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
     if (body.description !== undefined) data.description = body.description;
     if (body.status !== undefined) data.status = body.status;
     if (body.priority !== undefined) data.priority = body.priority;
-    if (body.dueDate !== undefined) data.dueDate = parseDateOnly(body.dueDate, "Hạn chót") ?? null;
+    if (body.dueDate !== undefined) data.dueDate = parseDateOnly(body.dueDate, "error.invalidDueDate") ?? null;
     if (body.assigneeId !== undefined) data.assigneeId = body.assigneeId;
   }
 
@@ -82,21 +80,24 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
     include: taskInclude,
   });
 
-  const changes: string[] = [];
+  // Ghi lại các thay đổi dưới dạng có cấu trúc để giao diện dịch sang ngôn ngữ đang chọn.
+  const changes: ActivityChange[] = [];
   if (data.status !== undefined && data.status !== task.status) {
-    changes.push(`trạng thái → ${TASK_STATUS_LABEL[updated.status as TaskStatus]}`);
+    changes.push({ type: "status", value: updated.status });
   }
   if (data.priority !== undefined && data.priority !== task.priority) {
-    changes.push(`độ ưu tiên → ${TASK_PRIORITY_LABEL[updated.priority as TaskPriority]}`);
+    changes.push({ type: "priority", value: updated.priority });
   }
   if (data.assigneeId !== undefined && data.assigneeId !== task.assigneeId) {
-    changes.push(updated.assignee ? `gán cho ${updated.assignee.name}` : "bỏ gán người phụ trách");
+    changes.push(
+      updated.assignee ? { type: "assignee", value: updated.assignee.name } : { type: "unassign" }
+    );
   }
   if (data.dueDate !== undefined) {
     const before = task.dueDate?.getTime() ?? null;
     const after = updated.dueDate?.getTime() ?? null;
     if (before !== after) {
-      changes.push(`hạn chót → ${formatDate(updated.dueDate ? updated.dueDate.toISOString() : null)}`);
+      changes.push({ type: "due", value: updated.dueDate ? updated.dueDate.toISOString() : "" });
     }
   }
 
@@ -106,7 +107,7 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
       userId: user.id,
       taskId: id,
       action: "TASK_UPDATED",
-      detail: `đã cập nhật “${updated.title}”: ${changes.join(", ")}`,
+      meta: { taskTitle: updated.title, changes },
     });
   }
 
@@ -120,7 +121,7 @@ export const DELETE = apiRoute<{ id: string }>(async (_req, { params }) => {
   const access = await getEventAccess(task.eventId, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được xóa công việc");
+    throw new ApiError(403, "error.onlyManagerDeleteTask");
   }
 
   await prisma.task.delete({ where: { id } });
@@ -129,7 +130,7 @@ export const DELETE = apiRoute<{ id: string }>(async (_req, { params }) => {
     eventId: task.eventId,
     userId: user.id,
     action: "TASK_DELETED",
-    detail: `đã xóa công việc “${task.title}”`,
+    meta: { taskTitle: task.title },
   });
 
   return NextResponse.json({ ok: true });

@@ -5,9 +5,10 @@ import { Loader2, Send, Trash2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import Avatar from "@/components/ui/Avatar";
 import { PriorityBadge } from "@/components/ui/Badge";
+import { useI18n } from "@/components/I18nProvider";
 import { btnDanger, btnPrimary, btnSecondary, inputCls, labelCls } from "@/components/ui/styles";
 import { apiFetch, errorMessage } from "@/lib/api";
-import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from "@/lib/constants";
+import { TASK_PRIORITY_VALUES, TASK_STATUS_ORDER } from "@/lib/constants";
 import { formatDate, formatDateTime, toDateInput } from "@/lib/format";
 import type { CommentItem, MemberItem, TaskItem, TaskPriority, TaskStatus } from "@/types";
 
@@ -34,6 +35,8 @@ export default function TaskModal({
   onSaved,
   onDeleted,
 }: TaskModalProps) {
+  const { t, locale } = useI18n();
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TaskStatus>("TODO");
@@ -138,7 +141,7 @@ export default function TaskModal({
         setTimeout(() => setSavedNotice(false), 2000);
       }
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     } finally {
       setSaving(false);
     }
@@ -152,7 +155,7 @@ export default function TaskModal({
       await apiFetch(`/api/tasks/${taskId}`, { method: "DELETE" });
       onDeleted(taskId);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     } finally {
       setDeleting(false);
     }
@@ -173,7 +176,7 @@ export default function TaskModal({
       setCommentText("");
       if (task) onSaved({ ...task, commentCount: task.commentCount + 1 });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     } finally {
       setCommentSending(false);
     }
@@ -187,7 +190,7 @@ export default function TaskModal({
       setComments((prev) => prev.filter((c) => c.id !== commentId));
       if (task) onSaved({ ...task, commentCount: Math.max(0, task.commentCount - 1) });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     }
   }
 
@@ -198,27 +201,27 @@ export default function TaskModal({
         {task.description ? (
           <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{task.description}</p>
         ) : (
-          <p className="mt-2 text-sm italic text-slate-400">Không có mô tả</p>
+          <p className="mt-2 text-sm italic text-slate-400">{t("taskModal.noDescription")}</p>
         )}
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-orange-50/60 p-3 text-sm">
         <div>
-          <dt className="text-xs text-slate-500">Độ ưu tiên</dt>
+          <dt className="text-xs text-slate-500">{t("taskModal.priority")}</dt>
           <dd className="mt-1">
             <PriorityBadge priority={task.priority} />
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Hạn chót</dt>
-          <dd className="mt-1 text-slate-700">{formatDate(task.dueDate)}</dd>
+          <dt className="text-xs text-slate-500">{t("taskModal.dueDate")}</dt>
+          <dd className="mt-1 text-slate-700">{formatDate(task.dueDate, locale)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Người phụ trách</dt>
-          <dd className="mt-1 text-slate-700">{task.assignee?.name ?? "Chưa gán"}</dd>
+          <dt className="text-xs text-slate-500">{t("taskModal.assignee")}</dt>
+          <dd className="mt-1 text-slate-700">{task.assignee?.name ?? t("task.unassigned")}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Người tạo</dt>
+          <dt className="text-xs text-slate-500">{t("taskModal.createdBy")}</dt>
           <dd className="mt-1 text-slate-700">{task.createdBy?.name ?? "—"}</dd>
         </div>
       </dl>
@@ -226,7 +229,7 @@ export default function TaskModal({
       {canChangeStatus && (
         <div>
           <label htmlFor="task-status-readonly" className={labelCls}>
-            Trạng thái
+            {t("taskModal.status")}
           </label>
           <select
             id="task-status-readonly"
@@ -234,9 +237,9 @@ export default function TaskModal({
             onChange={(e) => setStatus(e.target.value as TaskStatus)}
             className={inputCls}
           >
-            {TASK_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {TASK_STATUS_ORDER.map((value) => (
+              <option key={value} value={value}>
+                {t(`taskStatus.${value}`)}
               </option>
             ))}
           </select>
@@ -249,7 +252,7 @@ export default function TaskModal({
     <div className="space-y-4">
       <div>
         <label htmlFor="task-title" className={labelCls}>
-          Tên công việc <span className="text-rose-500">*</span>
+          {t("taskModal.title")} <span className="text-rose-500">*</span>
         </label>
         <input
           id="task-title"
@@ -258,14 +261,14 @@ export default function TaskModal({
           maxLength={200}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ví dụ: Thiết kế poster sự kiện"
+          placeholder={t("taskModal.titlePlaceholder")}
           className={inputCls}
         />
       </div>
 
       <div>
         <label htmlFor="task-description" className={labelCls}>
-          Mô tả
+          {t("taskModal.description")}
         </label>
         <textarea
           id="task-description"
@@ -273,7 +276,7 @@ export default function TaskModal({
           maxLength={4000}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Chi tiết công việc, tài liệu liên quan..."
+          placeholder={t("taskModal.descriptionPlaceholder")}
           className={inputCls}
         />
       </div>
@@ -281,7 +284,7 @@ export default function TaskModal({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="task-status" className={labelCls}>
-            Trạng thái
+            {t("taskModal.status")}
           </label>
           <select
             id="task-status"
@@ -289,9 +292,9 @@ export default function TaskModal({
             onChange={(e) => setStatus(e.target.value as TaskStatus)}
             className={inputCls}
           >
-            {TASK_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {TASK_STATUS_ORDER.map((value) => (
+              <option key={value} value={value}>
+                {t(`taskStatus.${value}`)}
               </option>
             ))}
           </select>
@@ -299,7 +302,7 @@ export default function TaskModal({
 
         <div>
           <label htmlFor="task-priority" className={labelCls}>
-            Độ ưu tiên
+            {t("taskModal.priority")}
           </label>
           <select
             id="task-priority"
@@ -307,9 +310,9 @@ export default function TaskModal({
             onChange={(e) => setPriority(e.target.value as TaskPriority)}
             className={inputCls}
           >
-            {TASK_PRIORITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {TASK_PRIORITY_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {t(`priority.${value}`)}
               </option>
             ))}
           </select>
@@ -317,7 +320,7 @@ export default function TaskModal({
 
         <div>
           <label htmlFor="task-due" className={labelCls}>
-            Hạn chót
+            {t("taskModal.dueDate")}
           </label>
           <input
             id="task-due"
@@ -330,7 +333,7 @@ export default function TaskModal({
 
         <div>
           <label htmlFor="task-assignee" className={labelCls}>
-            Người phụ trách
+            {t("taskModal.assignee")}
           </label>
           <select
             id="task-assignee"
@@ -338,7 +341,7 @@ export default function TaskModal({
             onChange={(e) => setAssigneeId(e.target.value)}
             className={inputCls}
           >
-            <option value="">— Chưa gán —</option>
+            <option value="">{t("taskModal.unassignedOption")}</option>
             {members.map((m) => (
               <option key={m.userId} value={m.userId}>
                 {m.name}
@@ -354,7 +357,7 @@ export default function TaskModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isNew ? "Thêm công việc" : "Chi tiết công việc"}
+      title={isNew ? t("taskModal.createTitle") : t("taskModal.editTitle")}
       maxWidth="max-w-2xl"
     >
       <form onSubmit={handleSave} className="space-y-4">
@@ -380,14 +383,14 @@ export default function TaskModal({
                       className={btnDanger}
                     >
                       {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
-                      Xác nhận xóa
+                      {t("common.confirmDelete")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(false)}
                       className={btnSecondary}
                     >
-                      Hủy
+                      {t("common.cancel")}
                     </button>
                   </div>
                 ) : (
@@ -397,7 +400,7 @@ export default function TaskModal({
                     className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
                   >
                     <Trash2 className="h-4 w-4" />
-                    Xóa công việc
+                    {t("taskModal.delete")}
                   </button>
                 )}
               </>
@@ -405,14 +408,14 @@ export default function TaskModal({
           </div>
 
           <div className="flex items-center gap-2">
-            {savedNotice && <span className="text-sm text-emerald-600">Đã lưu</span>}
+            {savedNotice && <span className="text-sm text-emerald-600">{t("taskModal.saved")}</span>}
             <button type="button" onClick={onClose} className={btnSecondary}>
-              Đóng
+              {t("common.close")}
             </button>
             {(canManage || isNew || canChangeStatus) && (
               <button type="submit" disabled={saving} className={btnPrimary}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                {isNew ? "Tạo công việc" : "Lưu thay đổi"}
+                {isNew ? t("taskModal.create") : t("taskModal.save")}
               </button>
             )}
           </div>
@@ -422,32 +425,32 @@ export default function TaskModal({
       {!isNew && (
         <div className="mt-6 border-t border-slate-200 pt-4">
           <h4 className="mb-3 text-sm font-semibold text-slate-900">
-            Bình luận ({comments.length})
+            {t("taskModal.commentsTitle", { count: comments.length })}
           </h4>
 
           {commentsLoading ? (
-            <p className="text-sm text-slate-400">Đang tải bình luận...</p>
+            <p className="text-sm text-slate-400">{t("taskModal.loadingComments")}</p>
           ) : comments.length === 0 ? (
-            <p className="text-sm text-slate-400">Chưa có bình luận nào.</p>
+            <p className="text-sm text-slate-400">{t("taskModal.noComments")}</p>
           ) : (
             <ul className="space-y-3">
               {comments.map((comment) => (
                 <li key={comment.id} className="flex gap-3">
                   <Avatar name={comment.user.name} size="sm" />
-                  <div className="min-w-0 flex-1 rounded-lg bg-slate-50 px-3 py-2">
+                  <div className="min-w-0 flex-1 rounded-lg bg-orange-50/60 px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-slate-900">
                         {comment.user.name}
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="text-[11px] text-slate-400">
-                          {formatDateTime(comment.createdAt)}
+                          {formatDateTime(comment.createdAt, locale)}
                         </span>
                         {(comment.user.id === currentUserId || canManage) && (
                           <button
                             type="button"
                             onClick={() => handleDeleteComment(comment.id)}
-                            aria-label="Xóa bình luận"
+                            aria-label={t("taskModal.deleteComment")}
                             className="text-slate-400 transition hover:text-rose-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -470,14 +473,14 @@ export default function TaskModal({
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               maxLength={2000}
-              placeholder="Viết bình luận..."
+              placeholder={t("taskModal.commentPlaceholder")}
               className={inputCls}
             />
             <button
               type="submit"
               disabled={commentSending || !commentText.trim()}
               className={btnPrimary}
-              aria-label="Gửi bình luận"
+              aria-label={t("taskModal.sendComment")}
             >
               {commentSending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

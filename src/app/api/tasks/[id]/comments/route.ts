@@ -15,7 +15,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
     where: { id },
     select: { id: true, eventId: true, title: true },
   });
-  if (!task) throw new ApiError(404, "Không tìm thấy công việc");
+  if (!task) throw new ApiError(404, "error.taskNotFound");
 
   await getEventAccess(task.eventId, user);
 
@@ -31,7 +31,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
     userId: user.id,
     taskId: id,
     action: "COMMENT_ADDED",
-    detail: `đã bình luận vào “${task.title}”`,
+    meta: { taskTitle: task.title },
   });
 
   return NextResponse.json({ comment: serializeComment(comment) }, { status: 201 });

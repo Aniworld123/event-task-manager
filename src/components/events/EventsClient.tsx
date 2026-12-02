@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import EventCard from "@/components/events/EventCard";
 import EventFormModal from "@/components/events/EventFormModal";
+import { useI18n } from "@/components/I18nProvider";
 import { btnPrimary, inputCls } from "@/components/ui/styles";
-import { EVENT_STATUS_OPTIONS } from "@/lib/constants";
+import { EVENT_STATUS_VALUES } from "@/lib/constants";
 import type { EventStatus, EventSummary } from "@/types";
 
 interface EventsClientProps {
@@ -13,6 +14,7 @@ interface EventsClientProps {
 }
 
 export default function EventsClient({ initialEvents }: EventsClientProps) {
+  const { t } = useI18n();
   const [events, setEvents] = useState<EventSummary[]>(initialEvents);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | EventStatus>("ALL");
@@ -35,14 +37,14 @@ export default function EventsClient({ initialEvents }: EventsClientProps) {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Sự kiện</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t("events.title")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {events.length} sự kiện bạn có quyền truy cập
+            {t("events.subtitle", { count: events.length })}
           </p>
         </div>
         <button type="button" onClick={() => setModalOpen(true)} className={btnPrimary}>
           <Plus className="h-4 w-4" />
-          Tạo sự kiện
+          {t("events.create")}
         </button>
       </div>
 
@@ -53,7 +55,7 @@ export default function EventsClient({ initialEvents }: EventsClientProps) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên, địa điểm..."
+            placeholder={t("events.searchPlaceholder")}
             className={`${inputCls} pl-9`}
           />
         </div>
@@ -62,12 +64,12 @@ export default function EventsClient({ initialEvents }: EventsClientProps) {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "ALL" | EventStatus)}
             className={inputCls}
-            aria-label="Lọc theo trạng thái"
+            aria-label={t("eventForm.status")}
           >
-            <option value="ALL">Tất cả trạng thái</option>
-            {EVENT_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            <option value="ALL">{t("events.allStatuses")}</option>
+            {EVENT_STATUS_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {t(`eventStatus.${value}`)}
               </option>
             ))}
           </select>
@@ -76,10 +78,8 @@ export default function EventsClient({ initialEvents }: EventsClientProps) {
 
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-          <p className="text-sm font-medium text-slate-700">Không tìm thấy sự kiện nào</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Thử đổi từ khóa hoặc tạo một sự kiện mới.
-          </p>
+          <p className="text-sm font-medium text-slate-700">{t("events.empty")}</p>
+          <p className="mt-1 text-sm text-slate-500">{t("events.emptyHint")}</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -102,10 +102,29 @@ export interface CommentItem {
   user: { id: string; name: string; email: string };
 }
 
+export type ActivityChangeType = "status" | "priority" | "assignee" | "unassign" | "due";
+
+export interface ActivityChange {
+  type: ActivityChangeType;
+  value?: string;
+}
+
+/** Dữ liệu có cấu trúc của một mục nhật ký, dùng để dịch sang ngôn ngữ đang chọn. */
+export interface ActivityMeta {
+  eventName?: string;
+  taskTitle?: string;
+  userName?: string;
+  role?: MemberRole;
+  status?: EventStatus;
+  changes?: ActivityChange[];
+}
+
 export interface ActivityItem {
   id: string;
   action: string;
-  detail: string | null;
+  meta: ActivityMeta | null;
+  /** Nội dung dạng văn bản của dữ liệu cũ (trước khi chuyển sang lưu có cấu trúc). */
+  legacyText: string | null;
   createdAt: string;
   taskId: string | null;
   user: { id: string; name: string };

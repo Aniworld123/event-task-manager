@@ -13,12 +13,12 @@ export const DELETE = apiRoute<{ id: string; commentId: string }>(async (_req, {
     include: { task: { select: { eventId: true } } },
   });
   if (!comment || comment.taskId !== id) {
-    throw new ApiError(404, "Không tìm thấy bình luận");
+    throw new ApiError(404, "error.commentNotFound");
   }
 
   const access = await getEventAccess(comment.task.eventId, user);
   if (comment.userId !== user.id && !access.canManage) {
-    throw new ApiError(403, "Bạn chỉ được xóa bình luận của mình");
+    throw new ApiError(403, "error.onlyOwnComments");
   }
 
   await prisma.comment.delete({ where: { id: commentId } });

@@ -10,7 +10,7 @@ export const POST = apiRoute(async (req) => {
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
-    throw new ApiError(401, "Email hoặc mật khẩu không đúng");
+    throw new ApiError(401, "error.invalidCredentials");
   }
 
   const sessionUser = { id: user.id, name: user.name, email: user.email, role: user.role };

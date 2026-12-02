@@ -5,9 +5,9 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import Avatar from "@/components/ui/Avatar";
 import { GlobalRoleBadge } from "@/components/ui/Badge";
+import { useI18n } from "@/components/I18nProvider";
 import { btnPrimary, btnSecondary, inputCls, labelCls } from "@/components/ui/styles";
 import { apiFetch, errorMessage } from "@/lib/api";
-import { GLOBAL_ROLE_LABEL } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import type { GlobalRole, UserItem } from "@/types";
 
@@ -16,7 +16,10 @@ interface UsersClientProps {
   currentUserId: string;
 }
 
+const GLOBAL_ROLES: GlobalRole[] = ["ADMIN", "MEMBER"];
+
 export default function UsersClient({ initialUsers, currentUserId }: UsersClientProps) {
+  const { t, locale } = useI18n();
   const [users, setUsers] = useState<UserItem[]>(initialUsers);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -52,7 +55,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
       setUsers((prev) => [...prev, res.user]);
       setModalOpen(false);
     } catch (err) {
-      setFormError(errorMessage(err));
+      setFormError(errorMessage(err, t));
     } finally {
       setSaving(false);
     }
@@ -68,7 +71,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
       });
       setUsers((prev) => prev.map((u) => (u.id === userId ? res.user : u)));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     } finally {
       setBusyId(null);
     }
@@ -82,7 +85,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
       setUsers((prev) => prev.filter((u) => u.id !== userId));
       setConfirmDeleteId(null);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, t));
     } finally {
       setBusyId(null);
     }
@@ -92,14 +95,14 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Người dùng</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t("users.title")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Quản lý tài khoản và quyền truy cập toàn hệ thống ({users.length} người dùng)
+            {t("users.subtitle", { count: users.length })}
           </p>
         </div>
         <button type="button" onClick={openModal} className={btnPrimary}>
           <Plus className="h-4 w-4" />
-          Thêm người dùng
+          {t("users.add")}
         </button>
       </div>
 
@@ -112,20 +115,22 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50">
+            <thead className="bg-orange-50/60">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Người dùng</th>
-                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-600">
-                  Vai trò
+                <th className="px-4 py-3 text-left font-medium text-slate-600">
+                  {t("users.table.user")}
                 </th>
                 <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-600">
-                  Sự kiện
+                  {t("users.table.role")}
                 </th>
                 <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-600">
-                  Việc được gán
+                  {t("users.table.events")}
                 </th>
                 <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-600">
-                  Ngày tạo
+                  {t("users.table.tasks")}
+                </th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-600">
+                  {t("users.table.created")}
                 </th>
                 <th className="px-4 py-3" />
               </tr>
@@ -135,7 +140,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
                 const isSelf = user.id === currentUserId;
                 const busy = busyId === user.id;
                 return (
-                  <tr key={user.id} className="hover:bg-slate-50">
+                  <tr key={user.id} className="hover:bg-orange-50/40">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={user.name} />
@@ -143,7 +148,9 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
                           <p className="font-medium text-slate-900">
                             {user.name}
                             {isSelf && (
-                              <span className="ml-2 text-xs font-normal text-slate-400">(bạn)</span>
+                              <span className="ml-2 text-xs font-normal text-slate-400">
+                                ({t("common.you")})
+                              </span>
                             )}
                           </p>
                           <p className="text-xs text-slate-500">{user.email}</p>
@@ -159,11 +166,14 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
                           value={user.role}
                           disabled={busy}
                           onChange={(e) => handleRoleChange(user.id, e.target.value as GlobalRole)}
-                          aria-label={`Vai trò của ${user.name}`}
-                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50"
+                          aria-label={t("users.roleAria", { name: user.name })}
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 disabled:opacity-50"
                         >
-                          <option value="ADMIN">{GLOBAL_ROLE_LABEL.ADMIN}</option>
-                          <option value="MEMBER">{GLOBAL_ROLE_LABEL.MEMBER}</option>
+                          {GLOBAL_ROLES.map((value) => (
+                            <option key={value} value={value}>
+                              {t(`role.${value}`)}
+                            </option>
+                          ))}
                         </select>
                       )}
                     </td>
@@ -171,7 +181,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{user.eventCount}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{user.taskCount}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                      {formatDate(user.createdAt)}
+                      {formatDate(user.createdAt, locale)}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 text-right">
@@ -184,14 +194,14 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
                               onClick={() => handleDelete(user.id)}
                               className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                             >
-                              Xác nhận
+                              {t("common.confirm")}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
                               className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                             >
-                              Hủy
+                              {t("common.cancel")}
                             </button>
                           </div>
                         ) : (
@@ -199,7 +209,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
                             type="button"
                             disabled={busy}
                             onClick={() => setConfirmDeleteId(user.id)}
-                            aria-label={`Xóa ${user.name}`}
+                            aria-label={t("users.deleteAria", { name: user.name })}
                             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                           >
                             {busy ? (
@@ -218,11 +228,11 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
         </div>
       </div>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Thêm người dùng">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t("users.modalTitle")}>
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <label htmlFor="user-name" className={labelCls}>
-              Họ và tên <span className="text-rose-500">*</span>
+              {t("users.name")} <span className="text-rose-500">*</span>
             </label>
             <input
               id="user-name"
@@ -238,7 +248,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
 
           <div>
             <label htmlFor="user-email" className={labelCls}>
-              Email <span className="text-rose-500">*</span>
+              {t("users.email")} <span className="text-rose-500">*</span>
             </label>
             <input
               id="user-email"
@@ -252,7 +262,7 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
 
           <div>
             <label htmlFor="user-password" className={labelCls}>
-              Mật khẩu <span className="text-rose-500">*</span>
+              {t("users.password")} <span className="text-rose-500">*</span>
             </label>
             <input
               id="user-password"
@@ -261,14 +271,14 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Tối thiểu 6 ký tự"
+              placeholder={t("auth.passwordMinPlaceholder")}
               className={inputCls}
             />
           </div>
 
           <div>
             <label htmlFor="user-role" className={labelCls}>
-              Vai trò
+              {t("users.role")}
             </label>
             <select
               id="user-role"
@@ -276,8 +286,11 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
               onChange={(e) => setRole(e.target.value as GlobalRole)}
               className={inputCls}
             >
-              <option value="MEMBER">{GLOBAL_ROLE_LABEL.MEMBER}</option>
-              <option value="ADMIN">{GLOBAL_ROLE_LABEL.ADMIN}</option>
+              {GLOBAL_ROLES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`role.${value}`)}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -289,11 +302,11 @@ export default function UsersClient({ initialUsers, currentUserId }: UsersClient
 
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className={btnSecondary}>
-              Hủy
+              {t("common.cancel")}
             </button>
             <button type="submit" disabled={saving} className={btnPrimary}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Tạo tài khoản
+              {t("users.create")}
             </button>
           </div>
         </form>

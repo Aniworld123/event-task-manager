@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useTranslate } from "@/components/I18nProvider";
 
 interface ModalProps {
   open: boolean;
@@ -18,6 +19,8 @@ export default function Modal({
   children,
   maxWidth = "max-w-lg",
 }: ModalProps) {
+  const t = useTranslate();
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -47,8 +50,8 @@ export default function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            aria-label={t("common.close")}
+            className="rounded-lg p-1 text-slate-400 transition hover:bg-orange-50 hover:text-orange-600"
           >
             <X className="h-5 w-5" />
           </button>

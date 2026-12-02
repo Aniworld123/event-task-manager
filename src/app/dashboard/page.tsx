@@ -13,11 +13,17 @@ import {
 } from "@/lib/serializers";
 import { sortTasks } from "@/lib/tasks";
 import { sortEventsForDisplay } from "@/lib/events";
+import { getLocale } from "@/lib/i18n-server";
+import { translate } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import DashboardClient from "@/components/dashboard/DashboardClient";
 
-export const metadata: Metadata = { title: "Bảng điều khiển" };
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return { title: translate(locale, "meta.dashboard") };
+}
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -29,7 +35,6 @@ export default async function DashboardPage() {
     prisma.event.findMany({
       where: visibility,
       include: eventSummaryInclude,
-      orderBy: [{ startDate: "asc" }, { createdAt: "desc" }],
     }),
     prisma.task.findMany({
       where: {

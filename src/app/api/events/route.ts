@@ -6,7 +6,7 @@ import { eventVisibilityWhere } from "@/lib/permissions";
 import { eventCreateSchema } from "@/lib/validation";
 import { eventSummaryInclude, serializeEventSummary } from "@/lib/serializers";
 import { sortEventsForDisplay } from "@/lib/events";
-import { logActivity } from "@/lib/activity";
+import { DEFAULT_EVENT_COLOR } from "@/lib/constants";
 
 export const GET = apiRoute(async () => {
   const user = await requireUser();
@@ -14,7 +14,6 @@ export const GET = apiRoute(async () => {
   const events = await prisma.event.findMany({
     where: eventVisibilityWhere(user),
     include: eventSummaryInclude,
-    orderBy: [{ startDate: "asc" }, { createdAt: "desc" }],
   });
 
   return NextResponse.json({
@@ -26,10 +25,10 @@ export const POST = apiRoute(async (req) => {
   const user = await requireUser();
   const body = eventCreateSchema.parse(await readJson(req));
 
-  const startDate = parseDateOnly(body.startDate, "Ngày bắt đầu") ?? null;
-  const endDate = parseDateOnly(body.endDate, "Ngày kết thúc") ?? null;
+  const startDate = parseDateOnly(body.startDate, "error.invalidStartDate") ?? null;
+  const endDate = parseDateOnly(body.endDate, "error.invalidEndDate") ?? null;
   if (startDate && endDate && endDate < startDate) {
-    throw new ApiError(400, "Ngày kết thúc phải sau ngày bắt đầu");
+    throw new ApiError(400, "error.endBeforeStart");
   }
 
   const created = await prisma.$transaction(async (tx) => {
@@ -42,7 +41,7 @@ export const POST = apiRoute(async (req) => {
         endDate,
         status: body.status ?? "PLANNING",
         budget: body.budget ?? null,
-        color: body.color ?? "#4f46e5",
+        color: body.color ?? DEFAULT_EVENT_COLOR,
         createdById: user.id,
         // Người tạo sự kiện tự động là quản lý của sự kiện đó.
         members: { create: { userId: user.id, role: "MANAGER" } },
@@ -54,7 +53,7 @@ export const POST = apiRoute(async (req) => {
         eventId: event.id,
         userId: user.id,
         action: "EVENT_CREATED",
-        detail: `đã tạo sự kiện “${event.name}”`,
+        meta: JSON.stringify({ eventName: event.name }),
       },
     });
 

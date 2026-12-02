@@ -33,7 +33,7 @@ export const POST = apiRoute(async (req) => {
   const email = body.email.toLowerCase();
 
   const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) throw new ApiError(409, "Email đã được sử dụng");
+  if (existing) throw new ApiError(409, "error.emailTaken");
 
   const created = await prisma.user.create({
     data: {

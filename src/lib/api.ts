@@ -1,14 +1,19 @@
+import type { Vars } from "@/lib/i18n";
+
 /**
  * Helper gọi API phía trình duyệt. Mọi response lỗi đều được chuẩn hóa thành
- * HttpError với message tiếng Việt để hiển thị lên giao diện.
+ * HttpError để hiển thị lên giao diện.
  */
 export class HttpError extends Error {
   status: number;
+  /** Thông báo do server trả về (đã được dịch sang ngôn ngữ người dùng). */
+  serverMessage: string | null;
 
-  constructor(status: number, message: string) {
-    super(message);
+  constructor(status: number, serverMessage: string | null) {
+    super(serverMessage ?? `HTTP ${status}`);
     this.name = "HttpError";
     this.status = status;
+    this.serverMessage = serverMessage;
   }
 }
 
@@ -36,14 +41,21 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
     const message =
       data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string"
         ? (data as { error: string }).error
-        : `Yêu cầu thất bại (${res.status})`;
+        : null;
     throw new HttpError(res.status, message);
   }
 
   return data as T;
 }
 
-export function errorMessage(err: unknown): string {
-  if (err instanceof Error) return err.message;
-  return "Đã xảy ra lỗi, vui lòng thử lại";
+type TranslateFn = (key: string, vars?: Vars) => string;
+
+/** Lấy thông báo lỗi thân thiện từ exception. Luôn ưu tiên thông báo từ server. */
+export function errorMessage(err: unknown, t?: TranslateFn): string {
+  if (err instanceof HttpError) {
+    if (err.serverMessage) return err.serverMessage;
+    return t ? t("common.requestFailed", { status: err.status }) : `Yêu cầu thất bại (${err.status})`;
+  }
+  if (t) return t("common.unknownError");
+  return err instanceof Error ? err.message : "Đã xảy ra lỗi, vui lòng thử lại";
 }

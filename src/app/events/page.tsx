@@ -5,11 +5,17 @@ import { getSessionUser } from "@/lib/auth";
 import { eventVisibilityWhere } from "@/lib/permissions";
 import { eventSummaryInclude, serializeEventSummary } from "@/lib/serializers";
 import { sortEventsForDisplay } from "@/lib/events";
+import { getLocale } from "@/lib/i18n-server";
+import { translate } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import EventsClient from "@/components/events/EventsClient";
 
-export const metadata: Metadata = { title: "Sự kiện" };
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return { title: translate(locale, "meta.events") };
+}
 
 export default async function EventsPage() {
   const user = await getSessionUser();
@@ -18,7 +24,6 @@ export default async function EventsPage() {
   const events = await prisma.event.findMany({
     where: eventVisibilityWhere(user),
     include: eventSummaryInclude,
-    orderBy: [{ startDate: "asc" }, { createdAt: "desc" }],
   });
 
   return (

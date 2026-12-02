@@ -14,6 +14,8 @@ import {
   userWithCountsSelect,
 } from "@/lib/serializers";
 import { sortTasks } from "@/lib/tasks";
+import { getLocale } from "@/lib/i18n-server";
+import { translate } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import EventDetailClient from "@/components/events/EventDetailClient";
 import { btnSecondary } from "@/components/ui/styles";
@@ -27,8 +29,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const event = await prisma.event.findUnique({ where: { id }, select: { name: true } });
-  return { title: event?.name ?? "Chi tiết sự kiện" };
+  const [event, locale] = await Promise.all([
+    prisma.event.findUnique({ where: { id }, select: { name: true } }),
+    getLocale(),
+  ]);
+  return { title: event?.name ?? translate(locale, "meta.eventDetail") };
 }
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -44,17 +49,18 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   }
 
   if (!access) {
+    const locale = await getLocale();
     return (
       <AppShell user={user}>
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
           <p className="text-base font-medium text-slate-800">
-            Không tìm thấy sự kiện hoặc bạn không có quyền truy cập
+            {translate(locale, "eventDetail.notFound")}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            Hãy chắc chắn rằng bạn đã được thêm vào sự kiện này.
+            {translate(locale, "eventDetail.notFoundHint")}
           </p>
           <Link href="/events" className={`${btnSecondary} mt-4`}>
-            Quay lại danh sách
+            {translate(locale, "eventDetail.backToList")}
           </Link>
         </div>
       </AppShell>

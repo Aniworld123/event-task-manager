@@ -14,12 +14,12 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
   const body = userUpdateSchema.parse(await readJson(req));
 
   const target = await prisma.user.findUnique({ where: { id } });
-  if (!target) throw new ApiError(404, "Không tìm thấy người dùng");
+  if (!target) throw new ApiError(404, "error.userNotFound");
 
   if (body.role === "MEMBER" && target.role === "ADMIN") {
     const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
     if (adminCount <= 1) {
-      throw new ApiError(400, "Hệ thống phải có ít nhất một quản trị viên");
+      throw new ApiError(400, "error.needOneAdmin");
     }
   }
 
@@ -42,16 +42,16 @@ export const DELETE = apiRoute<{ id: string }>(async (_req, { params }) => {
   requireAdmin(current);
 
   if (id === current.id) {
-    throw new ApiError(400, "Bạn không thể tự xóa tài khoản của mình");
+    throw new ApiError(400, "error.cannotDeleteSelf");
   }
 
   const target = await prisma.user.findUnique({ where: { id } });
-  if (!target) throw new ApiError(404, "Không tìm thấy người dùng");
+  if (!target) throw new ApiError(404, "error.userNotFound");
 
   if (target.role === "ADMIN") {
     const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
     if (adminCount <= 1) {
-      throw new ApiError(400, "Không thể xóa quản trị viên duy nhất");
+      throw new ApiError(400, "error.cannotDeleteLastAdmin");
     }
   }
 

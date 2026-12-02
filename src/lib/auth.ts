@@ -69,7 +69,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 /** Giống getSessionUser nhưng ném lỗi 401 nếu chưa đăng nhập (dùng trong API). */
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) throw new ApiError(401, "Bạn cần đăng nhập để tiếp tục");
+  if (!user) throw new ApiError(401, "error.authRequired");
   return user;
 }
 

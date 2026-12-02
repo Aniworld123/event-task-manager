@@ -27,18 +27,18 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
   const access = await getEventAccess(id, user);
 
   if (!access.canManage) {
-    throw new ApiError(403, "Chỉ quản lý sự kiện mới được tạo công việc");
+    throw new ApiError(403, "error.onlyManagerCreateTask");
   }
 
   const body = taskCreateSchema.parse(await readJson(req));
-  const dueDate = parseDateOnly(body.dueDate, "Hạn chót") ?? null;
+  const dueDate = parseDateOnly(body.dueDate, "error.invalidDueDate") ?? null;
 
   if (body.assigneeId) {
     const member = await prisma.eventMember.findUnique({
       where: { eventId_userId: { eventId: id, userId: body.assigneeId } },
     });
     if (!member) {
-      throw new ApiError(400, "Người được gán phải là thành viên của sự kiện");
+      throw new ApiError(400, "error.assigneeNotMember");
     }
   }
 
@@ -61,7 +61,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
     userId: user.id,
     taskId: task.id,
     action: "TASK_CREATED",
-    detail: `đã tạo công việc “${task.title}”`,
+    meta: { taskTitle: task.title },
   });
 
   return NextResponse.json({ task: serializeTask(task) }, { status: 201 });

@@ -1,3 +1,5 @@
+import { translate, type Locale } from "@/lib/i18n";
+import { formatDate } from "@/lib/format";
 import type { EventSummary } from "@/types";
 
 function time(value: string | null): number {
@@ -34,4 +36,16 @@ export function sortEventsForDisplay<T extends Pick<EventSummary, "startDate" | 
   undated.sort((a, b) => time(b.createdAt) - time(a.createdAt));
 
   return [...upcoming, ...past, ...undated];
+}
+
+/** Chuỗi hiển thị khoảng thời gian của sự kiện. */
+export function eventDateText(
+  event: { startDate: string | null; endDate: string | null },
+  locale: Locale
+): string {
+  if (!event.startDate) return translate(locale, "format.noDate");
+  if (event.endDate && event.endDate !== event.startDate) {
+    return `${formatDate(event.startDate, locale)} – ${formatDate(event.endDate, locale)}`;
+  }
+  return formatDate(event.startDate, locale);
 }
